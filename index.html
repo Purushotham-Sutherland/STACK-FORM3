@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Forum - Stack Overflow Style</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Base styles & Fonts */
+        body {
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+            color: #232629;
+            background-color: #f1f2f3;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* Auth Modal Backdrop */
+        #loginScreen:not(.hidden) {
+            background-color: rgba(0, 0, 0, 0.4);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Color Scheme */
+        .stackoverflow-orange {
+            background-color: #f48024;
+        }
+
+        .stackoverflow-orange:hover {
+            background-color: #da670b;
+        }
+
+        .link-blue {
+            color: #0077cc;
+        }
+
+        .link-blue:hover {
+            color: #0095ff;
+        }
+
+        /* Navbar Custom Styling (NEW) */
+        header {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            /* Soft shadow */
+        }
+
+        .forum-logo-text {
+            color: #3d3d3d;
+            font-weight: 500;
+        }
+
+        /* Liking Thumbs-up Icon Styling (REPLACEMENT) */
+        .like-icon {
+            cursor: pointer;
+            transition: color 0.2s ease;
+            color: #a0aec0;
+            /* Default gray */
+        }
+
+        .like-icon.liked {
+            color: #f48024;
+            /* Orange when liked */
+        }
+
+        .like-icon:not(.liked):hover {
+            color: #da670b;
+            /* Darker orange on hover if not liked */
+        }
+
+        .like-icon.disabled {
+            cursor: default !important;
+            opacity: 0.5;
+        }
+
+        /* Question List Item */
+        .question-item {
+            display: flex;
+            border-bottom: 1px solid #e4e6ea;
+            padding: 16px 0;
+            background-color: #ffffff;
+        }
+
+        /* New Horizontal Stats Bar (ENHANCED) */
+        .horizontal-stats {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #6a737c;
+            margin-right: 15px;
+        }
+
+        .stat-item {
+            margin-left: 10px;
+            line-height: 1;
+            min-width: 60px;
+            text-align: center;
+            padding: 4px 8px;
+            /* Added padding */
+            border-radius: 4px;
+            /* Added rounding */
+            transition: background-color 0.2s;
+        }
+
+        .stat-item:hover {
+            background-color: #f0f4f7;
+            /* Subtle hover effect */
+        }
+
+        .stat-number {
+            font-weight: 700;
+            color: #000;
+            font-size: 14px;
+            /* Slightly larger number */
+        }
+
+        .stat-label {
+            font-size: 11px;
+        }
+
+        /* Answers Stat */
+        .answer-stat-green {
+            background-color: #e6f7e6;
+            /* Light green background */
+        }
+
+        .answer-stat-green .stat-number {
+            color: #38a169;
+        }
+
+        .answer-stat-green .stat-label {
+            color: #38a169;
+            font-weight: 500;
+        }
+
+        /* Views Stat */
+        .view-stat {
+            background-color: #eaf5ff;
+            /* Light blue background */
+        }
+
+        .view-stat .stat-number {
+            color: #3182ce;
+        }
+
+        /* Likes Stat */
+        .like-stat {
+            background-color: #fff4e5;
+            /* Light orange background */
+        }
+
+        .like-stat .stat-number {
+            color: #f48024;
+        }
+
+        /* Question Title/Link */
+        .question-title-link {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Tag Styling (ENHANCED) */
+        .tag-style {
+            background-color: #e1ecf4;
+            color: #39739d;
+            padding: 4px 8px;
+            /* Increased padding */
+            border-radius: 4px;
+            /* Increased rounding */
+            font-size: 12px;
+            white-space: nowrap;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .tag-style:hover {
+            background-color: #c9e0f3;
+        }
+
+        /* User Card */
+        .user-card {
+            font-size: 12px;
+            text-align: right;
+            min-width: 120px;
+            line-height: 1.3;
+        }
+
+        .user-name {
+            color: #0077cc;
+            font-weight: 500;
+        }
+
+        /* Answer Detail Section */
+        .answers-section-detail {
+            margin-top: 20px;
+            padding-top: 20px;
+        }
+
+        /* Pre-wrap for question/answer body (allows line breaks, simple styling) */
+        .body-content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* Highlight for Best Answer */
+        .answer.best-answer {
+            background-color: #f7fff7 !important;
+            /* Subtle light green background */
+            border: 1px solid #d4edda;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        /* Toast Notification Styling (FIXED) */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast {
+            position: relative;
+            background-color: #38a169;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            transform: translateY(-100%);
+            margin-bottom: 10px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Custom Admin User Card Styling for Horizontal Scroll */
+        .user-compact-card {
+            flex-shrink: 0;
+            /* Important for horizontal scrolling */
+            width: 180px;
+            /* Fixed width for compactness */
+            height: 110px;
+            /* Fixed height for consistency */
+            margin-right: 12px;
+            padding: 10px;
+            /* Reduced padding */
+            border: 1px solid #cce5ff;
+            /* Light blue border */
+            border-radius: 8px;
+            /* More rounded corners */
+            background-color: #eaf5ff;
+            /* Very light blue background */
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .user-compact-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .user-info-text {
+            line-height: 1.2;
+        }
+
+        .user-remove-btn {
+            padding: 2px 6px;
+            font-size: 10px;
+            align-self: flex-start;
+        }
+
+        /* Custom scrollbar for horizontal user list (optional, but good for aesthetics) */
+        #userGrid {
+            overflow-x: auto;
+            padding-bottom: 10px;
+            /* Space for scrollbar */
+        }
+
+        #userGrid::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        #userGrid::-webkit-scrollbar-thumb {
+            background: #bdbdbd;
+            border-radius: 3px;
+        }
+
+        #userGrid::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        /* Admin Answer Toggle Button */
+        .admin-answer-toggle {
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .admin-answer-toggle.expanded {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+
+<body class="bg-white">
+    <div id="toast-container"></div>
+
+    <div id="loginScreen" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center hidden">
+        <div
+            class="max-w-md w-full space-y-8 p-8 bg-white shadow-2xl rounded-lg transform transition-all duration-300 scale-100 fade-in">
+            <div class="text-center">
+                <div class="mx-auto h-16 w-16 bg-orange-500 rounded-lg flex items-center justify-center mb-4">
+                    <svg class="h-10 w-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M18.986 10.5l-6.5 3.75v-7.5l6.5 3.75zm-13.5 0l6.5-3.75v7.5l-6.5-3.75z" />
+                    </svg>
+                </div>
+                <h2 id="formTitle" class="text-3xl font-bold text-gray-900">Sign In</h2>
+                <p id="formSubtitle" class="mt-2 text-sm text-gray-600">Sign in to your account</p>
+            </div>
+            <form id="authForm" class="mt-8 space-y-6">
+                <div class="space-y-4">
+                    <div id="nameInputContainer" class="hidden">
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input id="name" type="text"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 transition duration-150" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input id="email" type="email" required
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 transition duration-150" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input id="password" type="password" required
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 transition duration-150" />
+                    </div>
+                </div>
+                <button id="submitButton" type="submit"
+                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white stackoverflow-orange transition duration-150">Sign
+                    In</button>
+                <div class="text-center">
+                    <a href="#" id="toggleFormLink" class="text-sm link-blue">Don't have an
+                        account? Sign Up</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="forumScreen" class="hidden">
+        <header class="bg-gradient-to-r from-white to-gray-50 border-b border-gray-300 shadow-lg sticky top-0 z-10">
+            <div class="max-w-7xl mx-auto px-4">
+                <div class="flex items-center justify-between h-14">
+                    <div class="flex items-center space-x-8">
+                        <div class="flex items-center space-x-1">
+                            <div class="w-8 h-8 bg-orange-500 rounded flex items-center justify-center"><svg
+                                    class="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M18.986 10.5l-6.5 3.75v-7.5l6.5 3.75zm-13.5 0l6.5-3.75v7.5l-6.5-3.75z" />
+                                </svg></div>
+                            <span class="text-xl forum-logo-text text-gray-900 font-bold">student<span
+                                    class="font-light">forum</span></span>
+                        </div>
+                        <nav class="flex space-x-6">
+                            <a href="#" onclick="showQuestionsView()"
+                                class="text-gray-700 hover:text-orange-600 px-3 py-2 text-sm font-medium transition duration-150">Questions</a>
+                            <a href="#" id="adminLink" onclick="showAdminView()"
+                                class="hidden text-gray-700 hover:text-orange-600 px-3 py-2 text-sm font-medium transition duration-150">Admin</a>
+                        </nav>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="showAskQuestion()"
+                            class="stackoverflow-orange text-white px-3 py-1.5 rounded text-sm font-medium transition duration-150 hover:shadow-md">Ask
+                            Question</button>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center"><span
+                                    class="text-white text-sm font-medium" id="userInitials">U</span></div>
+                            <span class="text-sm text-gray-700" id="userName">User</span>
+                            <button onclick="logout()"
+                                class="text-sm text-gray-500 hover:text-red-500 ml-2 transition duration-150">Logout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="mainContent" class="max-w-7xl mx-auto px-4 py-6">
+            <div id="questionsView">
+                <div class="flex">
+                    <div class="w-64 mr-8" id="questionsSidebar">
+                        <div class="bg-white border border-gray-200 rounded p-4 mb-6 shadow-sm">
+                            <h3 class="font-semibold text-sm mb-2 text-gray-700">The Overflow Blog</h3>
+                            <ul class="text-sm space-y-1">
+                                <li><a href="#" class="link-blue">Study tips for students</a></li>
+                                <li><a href="#" class="link-blue">Best coding practices</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <div class="mb-4">
+                            <input id="userSearchInput" type="text" onkeyup="filterQuestions()"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Search questions by title, body, tags, or user..." />
+                        </div>
+
+                        <div id="askQuestionForm"
+                            class="hidden bg-white border border-gray-300 rounded p-6 mb-6 shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-800">Ask a Question</h2>
+                            <form id="questionForm">
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Title: Be specific and
+                                        imagine you’re asking a question to another person.</label>
+                                    <input type="text" id="questionTitle" required
+                                        class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+                                        placeholder="e.g., How can I pass a function as a prop in React?">
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">What are the details of
+                                        your problem? Introduce the problem and expand on what you put in the title.
+                                        Minimum 20 characters.</label>
+
+                                    <div class="flex space-x-2 mb-1">
+                                        <button type="button" onclick="wrapSelection('questionBody', '*', '*')"
+                                            class="font-bold border border-gray-300 rounded px-2 py-0.5 text-sm hover:bg-gray-200">B</button>
+                                        <button type="button" onclick="wrapSelection('questionBody', '_', '_')"
+                                            class="italic border border-gray-300 rounded px-2 py-0.5 text-sm hover:bg-gray-200">I</button>
+                                    </div>
+
+                                    <textarea id="questionBody" rows="6" required minlength="20"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+                                        placeholder="Describe your issue, including expected and actual behavior, and any relevant code snippets. Use *text* for bold and _text_ for italic."></textarea>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Tags (Max 5)</label>
+                                    <div id="selectedTagsContainer" class="flex flex-wrap space-x-2 mb-2"></div>
+                                    <select id="tagSelectDropdown" onchange="addTagFromDropdown(this.value)"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                                        <option value="" disabled selected>Select a tag...</option>
+                                    </select>
+                                </div>
+                                <input type="hidden" id="questionTags" value="" />
+                                <div class="flex space-x-3">
+                                    <button type="submit"
+                                        class="stackoverflow-orange text-white px-4 py-2 rounded text-sm font-medium transition duration-150">Post
+                                        Your Question</button>
+                                    <button type="button" onclick="hideAskQuestion()"
+                                        class="bg-gray-300 text-gray-700 px-4 py-2 rounded text-sm font-medium hover:bg-gray-400 transition duration-150">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h1 class="text-2xl font-semibold text-gray-800">All Questions</h1>
+                        </div>
+                        <div id="questionsList" class="space-y-0 border-t border-gray-200"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminView" class="hidden">
+                <div class="mb-6">
+                    <input id="adminSearchInput" type="text" onkeyup="loadAdminData()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Search users, questions, or tags in Admin Dashboard..." />
+                </div>
+                <h1 class="text-2xl font-semibold mb-6 text-gray-800">Admin Dashboard</h1>
+
+                <div id="adminStatistics" class="mb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                </div>
+                <div id="adminUserList" class="space-y-8"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script>
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBnQ0s1jFoMH6J7vhKVM7NVC-WNScLdA7E",
+            authDomain: "sutherland-6ce2b.firebaseapp.com",
+            databaseURL: "https://sutherland-6ce2b-default-rtdb.firebaseio.com",
+            projectId: "sutherland-6ce2b",
+            storageBucket: "sutherland-6ce2b.firebasestorage.app",
+            messagingSenderId: "243800407888",
+            appId: "1:243800407888:web:2c4dfa1e6a267ba2a17655",
+            measurementId: "G-S6GMQ32JJ5"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let currentUser = null;
+        const ADMIN_EMAIL = "admin@forum.com";
+        const ADMIN_PASSWORD = "admin123";
+        const PREDEFINED_TAGS = ['Python', 'JavaScript', 'HTML', 'CSS', 'Flutter', 'Dart', 'Java', 'C#', 'SQL', 'React', 'Nodejs', 'Firebase', 'Data-Science', 'C++', 'Go', 'PHP', 'Angular', 'Vue.js', 'AWS', 'Docker', 'Kubernetes'];
+        let allQuestionsCache = {};
+        let allUsersCache = {};
+        let activeUserCount = 0; // New: Global active user count
+        let sessionViewedQuestions = new Set();
+        const tagSelectDropdown = document.getElementById('tagSelectDropdown');
+        const selectedTagsContainer = document.getElementById('selectedTagsContainer');
+        const questionsView = document.getElementById('questionsView');
+        const adminView = document.getElementById('adminView');
+        const adminSearchInput = document.getElementById('adminSearchInput');
+
+        let isLoginMode = true;
+        // --- Firebase Active User Presence Setup ---
+        const activeUsersRef = database.ref('activeUsers');
+
+        function setupPresence(userEmail) {
+            const userKey = emailToKey(userEmail);
+            const userRef = activeUsersRef.child(userKey);
+
+            // Set the user's status to 'online' when they connect
+            userRef.set(true);
+
+            // Remove the user's status when they disconnect
+            userRef.onDisconnect().remove();
+
+            // Track the real-time count
+            activeUsersRef.on('value', (snapshot) => {
+                activeUserCount = snapshot.numChildren();
+                // If admin is viewing, update the admin panel real-time
+                if (currentUser && currentUser.isAdmin && adminView.style.display === 'block') {
+                    renderAdminStatistics(allQuestionsCache, allUsersCache);
+                }
+            });
+        }
+
+        function removePresence(userEmail) {
+            const userKey = emailToKey(userEmail);
+            const userRef = activeUsersRef.child(userKey);
+            // Ensure the onDisconnect is cancelled and remove the current status
+            userRef.onDisconnect().cancel();
+            userRef.remove();
+        }
+
+        // Populate the predefined tags dropdown on load
+        PREDEFINED_TAGS.forEach(tag => {
+            const option = document.createElement('option');
+            option.value = tag;
+            option.textContent = tag;
+            tagSelectDropdown.appendChild(option);
+        });
+
+        /* --- Content Rendering and Utility Functions --- */
+        function renderBody(text) {
+            // Apply simple markdown: *bold* and _italic_
+            let html = text.replace(/\*([^\*]+)\*/g, '<strong>$1</strong>');
+            html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+            return `<pre class="body-content text-sm">${html}</pre>`;
+        }
+
+        function truncateText(text, limit) {
+            const words = text.split(/\s+/);
+            if (words.length <= limit) {
+                return text;
+            }
+            return words.slice(0, limit).join(' ') + '...';
+        }
+
+        /* --- Rich Text Selection Wrapper (NEW) --- */
+        function wrapSelection(textareaId, prefix, suffix) {
+            const textarea = document.getElementById(textareaId);
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const selectedText = textarea.value.substring(start, end);
+            let replacement;
+            if (selectedText.startsWith(prefix) && selectedText.endsWith(suffix) && selectedText.length > prefix.length + suffix.length) {
+                replacement = selectedText.substring(prefix.length, selectedText.length - suffix.length);
+            } else {
+                replacement = prefix + selectedText + suffix;
+            }
+            textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+            textarea.focus();
+            if (selectedText && replacement.length > 0) {
+                textarea.selectionStart = start;
+                textarea.selectionEnd = start + replacement.length;
+            } else {
+                textarea.selectionStart = textarea.selectionEnd = start + prefix.length;
+            }
+        }
+        window.wrapSelection = wrapSelection;
+
+        /* --- Toast Notification System --- */
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                const removeToast = () => {
+                    toast.remove();
+                    toast.removeEventListener('transitionend', removeToast);
+                };
+                toast.addEventListener('transitionend', removeToast);
+            }, 3000);
+        }
+
+        /* --- Tag Management Functions --- */
+        function updateSelectedTagsInput() {
+            const currentTags = Array.from(selectedTagsContainer.children).map(el => el.dataset.tag);
+            document.getElementById('questionTags').value = currentTags.join(' ');
+        }
+
+        function removeTag(tagToRemove) {
+            const tagElement = selectedTagsContainer.querySelector(`[data-tag="${tagToRemove}"]`);
+            if (tagElement) {
+                tagElement.remove();
+                const option = tagSelectDropdown.querySelector(`option[value="${tagToRemove}"]`);
+                if (option) option.disabled = false;
+                updateSelectedTagsInput();
+            }
+        }
+
+        function addTagFromDropdown(tag) {
+            if (!tag || tag === 'Select a tag...') return;
+            const currentTagsCount = selectedTagsContainer.children.length;
+            if (currentTagsCount >= 5) {
+                showToast("You can select a maximum of 5 tags.", true);
+                tagSelectDropdown.value = '';
+                return;
+            }
+            const tagElement = document.createElement('span');
+            tagElement.className = 'tag-style flex items-center mb-1 mr-2';
+            tagElement.dataset.tag = tag;
+            tagElement.innerHTML = `${tag} <button type="button" class="ml-1 text-xs font-bold leading-none opacity-70 hover:opacity-100" onclick="removeTag('${tag}')">x</button>`;
+            selectedTagsContainer.appendChild(tagElement);
+            tagSelectDropdown.querySelector(`option[value="${tag}"]`).disabled = true;
+            tagSelectDropdown.value = '';
+            updateSelectedTagsInput();
+        }
+
+        /* --- Auth & UI Functions --- */
+        function emailToKey(email) {
+            return email.replace(/\./g, '_');
+        }
+
+        document.getElementById('toggleFormLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            isLoginMode = !isLoginMode;
+            document.getElementById('nameInputContainer').classList.toggle('hidden', isLoginMode);
+            document.getElementById('formTitle').textContent = isLoginMode ? 'Sign In' : 'Sign Up';
+            document.getElementById('formSubtitle').textContent = isLoginMode ? 'Sign in to your account' : 'Create a new account';
+            document.getElementById('submitButton').textContent = isLoginMode ? 'Sign In' : 'Sign Up';
+            document.getElementById('toggleFormLink').textContent = isLoginMode ? "Don't have an account? Sign Up" : "Already have an account? Sign In";
+            document.getElementById('authForm').reset();
+        });
+
+        document.getElementById('authForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.toLowerCase().trim();
+            const password = document.getElementById('password').value;
+            const userKey = emailToKey(email);
+            const userRef = database.ref('users/' + userKey);
+
+            if (isLoginMode) {
+                if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+                    const adminUser = { name: "Admin", email: ADMIN_EMAIL, initials: "A", isAdmin: true };
+                    setupSession(adminUser);
+                    showToast("Admin login successful! Welcome.");
+                    return;
+                }
+                const snapshot = await userRef.once('value');
+                const user = snapshot.val();
+                if (user && user.password === password) {
+                    setupSession(user);
+                    showToast("Login successful! Welcome.");
+                } else {
+                    showToast("Invalid email or password.", true);
+                }
+            } else { // Register
+                if (!name) { showToast("Please enter your full name.", true); return; }
+                const snapshot = await userRef.once('value');
+                if (snapshot.exists()) {
+                    showToast("This email is already registered. Please sign in.", true);
+                } else {
+                    const newUser = { name, email, password, initials: name.charAt(0).toUpperCase(), isAdmin: false };
+                    await userRef.set(newUser);
+                    showToast("Registration successful! Please sign in.");
+                    document.getElementById('toggleFormLink').click();
+                }
+            }
+        });
+
+        function setupSession(user) {
+            // Check if user is already logged in and remove old presence
+            if (currentUser && currentUser.email) {
+                removePresence(currentUser.email);
+            }
+            currentUser = user;
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            setupPresence(user.email); // Set up new presence tracking
+
+            sessionViewedQuestions.clear();
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userInitials').textContent = currentUser.initials;
+            document.getElementById('adminLink').classList.toggle('hidden', !currentUser.isAdmin);
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('forumScreen').classList.remove('hidden');
+            showQuestionsView();
+        }
+
+        function logout() {
+            if (currentUser && currentUser.email) {
+                removePresence(currentUser.email); // Remove presence on logout
+            }
+            currentUser = null;
+            sessionStorage.removeItem('currentUser');
+            sessionViewedQuestions.clear();
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('forumScreen').classList.add('hidden');
+            document.getElementById('authForm').reset();
+            showToast("Logged out successfully.");
+        }
+
+        function showQuestionsView() {
+            questionsView.style.display = 'block';
+            adminView.style.display = 'none';
+            document.getElementById('questionsSidebar').style.display = 'block';
+            document.getElementById('userSearchInput').value = '';
+            filterQuestions();
+        }
+
+        function showAdminView() {
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast("Access Denied.", true);
+                showQuestionsView();
+                return;
+            }
+            questionsView.style.display = 'none';
+            adminView.style.display = 'block';
+            document.getElementById('questionsSidebar').style.display = 'none';
+            adminSearchInput.value = '';
+            loadAdminData();
+        }
+
+        function showAskQuestion() {
+            document.getElementById('askQuestionForm').classList.remove('hidden');
+            selectedTagsContainer.innerHTML = '';
+            document.getElementById('questionTags').value = '';
+            PREDEFINED_TAGS.forEach(tag => {
+                const option = tagSelectDropdown.querySelector(`option[value="${tag}"]`);
+                if (option) option.disabled = false;
+            });
+            tagSelectDropdown.value = '';
+        }
+
+        function hideAskQuestion() {
+            document.getElementById('askQuestionForm').classList.add('hidden');
+            document.getElementById('questionForm').reset();
+            selectedTagsContainer.innerHTML = '';
+        }
+
+        // Submit question
+        document.getElementById('questionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('questionTitle').value.trim();
+            const body = document.getElementById('questionBody').value.trim();
+            const tags = document.getElementById('questionTags').value.trim();
+
+            if (title && body.length >= 20 && currentUser) {
+                const newQuestionRef = database.ref('questions').push();
+                const questionId = newQuestionRef.key;
+                const tagsArray = tags ? tags.split(' ').filter(t => t.trim()) : [];
+
+                const question = {
+                    id: questionId,
+                    title, body, tags: tagsArray,
+                    user: { name: currentUser.name, email: currentUser.email, initials: currentUser.initials },
+                    likes: 0,
+                    likers: {},
+                    created: new Date().toISOString(),
+                    views: 0,
+                };
+                newQuestionRef.set(question);
+                hideAskQuestion();
+                showToast("Question posted successfully!");
+            } else if (body.length < 20) {
+                showToast("Question body must be at least 20 characters.", true);
+            }
+        });
+
+        // Add answer handler
+        function addAnswerHandler(event, questionId) {
+            event.preventDefault();
+            const textarea = event.target.querySelector('textarea');
+            const answerText = textarea.value.trim();
+            if (!answerText || !currentUser) {
+                showToast("Please sign in to post an answer.", true);
+                return;
+            }
+
+            const newAnswerRef = database.ref(`questions/${questionId}/answers`).push();
+            const answerId = newAnswerRef.key;
+            const answer = {
+                id: answerId, body: answerText,
+                user: { name: currentUser.name, email: currentUser.email, initials: currentUser.initials },
+                likes: 0,
+                likers: {},
+                created: new Date().toISOString()
+            };
+            newAnswerRef.set(answer);
+            textarea.value = '';
+            showToast("Answer posted successfully!");
+        }
+
+        /* --- Liking Logic (One Like Per User Per Answer) --- */
+        function processLikeTransaction(ref, userKey) {
+            ref.transaction((data) => {
+                if (data === null) { data = { likes: 0, likers: {} }; }
+                data.likes = data.likes || 0;
+                data.likers = data.likers || {};
+
+                const hasLiked = !!data.likers[userKey];
+
+                if (hasLiked) {
+                    data.likes -= 1;
+                    delete data.likers[userKey];
+                } else {
+                    data.likes += 1;
+                    data.likers[userKey] = true;
+                }
+                return data;
+            });
+        }
+
+        function likeAnswerHandler(event, questionId, answerId) {
+            // FIX: Stop propagation to prevent the click event from reaching the parent link 
+            // which toggles the answer section.
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+
+            if (!currentUser) return showToast("Please sign in to like an answer.", true);
+            if (currentUser.isAdmin) return showToast("Admins cannot like content.", true);
+
+            const userKey = emailToKey(currentUser.email);
+            const likesRef = database.ref(`questions/${questionId}/answers/${answerId}`);
+            processLikeTransaction(likesRef, userKey);
+        }
+
+        // Toggle answers display (View count increment FIXED)
+        function toggleAnswers(titleElement, questionId) {
+            const questionItem = titleElement.closest('.question-item');
+            const answersSection = questionItem.querySelector('.answers-detail-wrapper');
+            const isHidden = answersSection.classList.contains('hidden');
+            answersSection.classList.toggle('hidden');
+
+            if (isHidden && currentUser && !currentUser.isAdmin) {
+                if (!sessionViewedQuestions.has(questionId)) {
+                    database.ref(`questions/${questionId}/views`).transaction(currentViews => {
+                        if (currentViews === null) currentViews = 0;
+                        return currentViews + 1;
+                    }).then(() => {
+                        sessionViewedQuestions.add(questionId);
+                    });
+                }
+            }
+        }
+
+        /* --- Render functions with Professional UI --- */
+        function filterQuestions() {
+            const searchTerm = document.getElementById('userSearchInput').value.toLowerCase().trim();
+
+            if (!allQuestionsCache) return;
+
+            const filteredQuestions = Object.values(allQuestionsCache).filter(q => {
+                if (searchTerm === '') return true;
+
+                const qLower = q.title.toLowerCase() + q.body.toLowerCase() + q.tags.map(t => t.toLowerCase()).join(' ');
+                if (qLower.includes(searchTerm)) return true;
+
+                if (q.user && (q.user.name.toLowerCase().includes(searchTerm) || q.user.email.toLowerCase().includes(searchTerm))) return true;
+
+                if (q.answers) {
+                    return Object.values(q.answers).some(a =>
+                        a.user && (a.user.name.toLowerCase().includes(searchTerm) || a.user.email.toLowerCase().includes(searchTerm))
+                    );
+                }
+
+                return false;
+            }).sort((a, b) => b.created.localeCompare(a.created));
+
+            renderQuestionList(filteredQuestions);
+        }
+
+        function renderQuestionList(questionsArr) {
+            const list = document.getElementById('questionsList');
+            list.innerHTML = '';
+
+            questionsArr.forEach(q => {
+                q.answers = q.answers || {};
+                q.user = q.user || {};
+                q.tags = q.tags || [];
+
+                const qid = q.id;
+                const answersCount = Object.keys(q.answers).length;
+                const createdDate = new Date(q.created).toLocaleString();
+                const tagsHTML = q.tags.map(tag => `<span class="tag-style">${tag}</span>`).join(' ');
+
+                // Calculate total likes from all answers
+                const totalLikes = Object.values(q.answers).reduce((sum, a) => sum + (a.likes || 0), 0);
+                const questionViews = q.views || 0;
+
+                const answerStatClass = answersCount > 0 ? 'answer-stat-green' : '';
+
+                const item = document.createElement('div');
+                item.className = 'question-item flex hover:bg-gray-50 transition duration-150';
+                const answerTextareaId = `answer-textarea-${qid}`;
+
+                item.innerHTML = `
+                    <div class="flex-1 pl-4 pt-1 pb-1">
+                        <h3 class="mb-2">
+                            <a href="#" class="question-title-link link-blue cursor-pointer" data-qid="${qid}">${q.title}</a>
+                        </h3>
+
+                        <p class="text-sm text-gray-700 mb-2 truncate max-w-2xl">${q.body.replace(/\s+/g, ' ')}</p>
+
+                        <div class="flex items-center justify-between mt-1">
+                            <div class="flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">${tagsHTML}</div>
+
+                                <div class="horizontal-stats">
+                                    <div class="stat-item flex ${answerStatClass}">
+                                        <span class="stat-number">${answersCount}</span>
+                                        <span class="stat-label ml-1">answers</span>
+                                    </div>
+                                    <div class="stat-item flex like-stat">
+                                        <span class="stat-number">${totalLikes}</span>
+                                        <span class="stat-label ml-1">likes</span>
+                                    </div>
+                                    <div class="stat-item flex view-stat">
+                                        <span class="stat-number">${questionViews}</span>
+                                        <span class="stat-label ml-1">views</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="user-card">
+                                <div class="text-xs text-gray-500">asked ${createdDate}</div>
+                                <div class="user-name">${q.user.name || 'Unknown'}</div>
+                            </div>
+                        </div>
+
+                        <div class="answers-detail-wrapper hidden mt-6 bg-white p-4 border border-gray-200 rounded shadow-sm">
+                            <div class="p-2 border-l-4 border-gray-300 bg-gray-50 mb-6">
+                                ${renderBody(q.body)}
+                            </div>
+
+                            <div class="answers-section-detail">
+                                <h4 class="font-semibold mb-4 text-gray-800">${answersCount} Answer${answersCount !== 1 ? 's' : ''}</h4>
+                                <div id="answers-list-${qid}">
+                                    ${renderAnswers(q)}
+                                </div>
+
+                                <div class="mt-6 border-t border-gray-200 pt-6">
+                                    <h5 class="font-semibold mb-3 text-gray-800">Your Answer</h5>
+                                    <form class="answer-form">
+                                        <div class="flex space-x-2 mb-1">
+                                            <button type="button" onclick="wrapSelection('${answerTextareaId}', '*', '*')" class="font-bold border border-gray-300 rounded px-2 py-0.5 text-sm hover:bg-gray-200">B</button>
+                                            <button type="button" onclick="wrapSelection('${answerTextareaId}', '_', '_')" class="italic border border-gray-300 rounded px-2 py-0.5 text-sm hover:bg-gray-200">I</button>
+                                        </div>
+                                        <textarea id="${answerTextareaId}" rows="5" required class="w-full px-3 py-2 border border-gray-300 rounded mb-3 focus:ring-blue-500 focus:border-blue-500 transition duration-150" placeholder="Use *text* for bold and _text_ for italic."></textarea>
+                                        <button type="submit" class="stackoverflow-orange text-white px-4 py-2 rounded text-sm font-medium transition duration-150">Post Your Answer</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                list.appendChild(item);
+
+                // FIX: Attach event listeners after element is added to DOM
+                item.querySelector('.question-title-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    toggleAnswers(e.currentTarget, qid);
+                });
+
+                const answerForm = item.querySelector('.answer-form');
+                if (answerForm) {
+                    answerForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        addAnswerHandler(e, qid);
+                    });
+                }
+            });
+        }
+
+        function renderAnswers(question) {
+            if (!question.answers) return '<p class="text-gray-500 text-sm p-2">No answers yet.</p>';
+
+            const answersArr = Object.keys(question.answers).map(key => ({ ...question.answers[key], id: key }));
+
+            // Sort by likes (descending)
+            answersArr.sort((a, b) => (b.likes || 0) - (a.likes || 0) || b.created.localeCompare(a.created));
+
+            const qid = question.id;
+            const isLikingAllowed = currentUser && !currentUser.isAdmin;
+            const userKey = currentUser ? emailToKey(currentUser.email) : null;
+
+            // Determine the highest liked answer for highlighting
+            const maxLikes = answersArr.length > 0 ? answersArr[0].likes || 0 : 0;
+            const hasMaxLikes = maxLikes > 0;
+
+            return answersArr.map((a, index) => {
+                const answerLiked = a.likers && userKey ? !!a.likers[userKey] : false;
+                const likedClass = answerLiked ? 'liked' : 'text-gray-400';
+                const disabledClass = isLikingAllowed ? '' : 'disabled';
+                const likesCount = a.likes || 0;
+
+                // Highlight the highest-liked answer (only if there is at least one like)
+                const highlightClass = (hasMaxLikes && likesCount === maxLikes && index === 0) ? 'best-answer' : 'bg-gray-50';
+
+                // NEW FIX: Thumbs-up icon (Using Material Icons filled/outlined)
+                const thumbsUpIcon = `<span class="material-icons text-lg ${answerLiked ? '' : 'material-icons-outlined'}">thumb_up</span>`;
+
+                return `
+                    <div class="answer mb-6 flex pt-4 border-b border-gray-100 pb-4 rounded-md shadow-sm ${highlightClass}">
+                        <div class="w-12 mr-4 flex flex-col items-center pt-2">
+                            <div class="flex flex-col items-center">
+                                <button type="button" class="like-icon ${likedClass} ${disabledClass} p-1" onclick="${isLikingAllowed ? `likeAnswerHandler(event, '${qid}', '${a.id}')` : ''}">
+                                    ${thumbsUpIcon}
+                                </button>
+                                <div class="text-sm font-bold text-gray-800 mt-1">${likesCount} Likes</div>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 pr-2">
+                            <div class="bg-white p-3 rounded border border-gray-200 mb-3">
+                                ${renderBody(a.body)}
+                            </div>
+
+                            <div class="user-card inline-block float-right mt-2">
+                                <div class="text-xs text-gray-500">answered ${new Date(a.created).toLocaleString()}</div>
+                                <div class="user-name">${a.user?.name || 'Unknown'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* --- Admin Functions --- */
+
+        // Helper function to render an Admin Statistic Card
+        function renderAdminStat(title, count, iconPath, bgColorClass = 'bg-orange-100', iconColorClass = 'text-orange-600') {
+            return `
+                <div class="bg-white p-5 rounded-lg shadow-md border border-gray-200 flex items-center">
+                    <div class="w-10 h-10 ${bgColorClass} rounded-full flex items-center justify-center mr-4">
+                        <svg class="w-6 h-6 ${iconColorClass}" fill="currentColor" viewBox="0 0 24 24">${iconPath}</svg>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-bold text-gray-900">${count}</p>
+                        <p class="text-sm text-gray-500">${title}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAdminStatistics(questions, users) {
+            const statsDiv = document.getElementById('adminStatistics');
+            const totalQuestions = Object.keys(questions).length;
+            const totalRegisteredUsers = Object.values(users).filter(u => !u.isAdmin).length;
+
+            // Get Active User Count from global variable updated by presence listener
+            const liveActiveUsers = activeUserCount;
+
+            // Live Active Users
+            const activeIcon = `<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15H9v-6h2v6zm4 0h-2v-6h2v6z"/>`;
+            // Total Registered Users
+            const userIcon = `<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>`;
+            // Total Questions
+            const questionIcon = `<path d="M19 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h4l3 3 3-3h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5.12 10.88L12 17l-1.88-4.12L6 11.5l4.12-1.38L12 6l1.88 4.12L18 11.5l-4.12 1.38z"/>`;
+
+            statsDiv.innerHTML = `
+                ${renderAdminStat('Live Active Users', liveActiveUsers, activeIcon, 'bg-green-100', 'text-green-600')}
+                ${renderAdminStat('Total Questions', totalQuestions, questionIcon)}
+                ${renderAdminStat('Total Registered Users', totalRegisteredUsers, userIcon, 'bg-blue-100', 'text-blue-600')}
+            `;
+        }
+
+        function removeUser(userKey, userName) {
+            if (!confirm(`Are you sure you want to permanently remove user: ${userName}? This action cannot be undone.`)) return;
+            database.ref('users/' + userKey).remove()
+                .then(() => {
+                    showToast(`User ${userName} removed.`);
+                    loadAdminData();
+                })
+                .catch(error => console.error("Error removing user:", error));
+        }
+
+        function removeQuestion(questionId, questionTitle) {
+            if (!confirm(`Are you sure you want to remove the question: "${questionTitle}"?`)) return;
+            database.ref('questions/' + questionId).remove()
+                .then(() => showToast("Question removed."))
+                .catch(error => console.error("Error removing question:", error));
+        }
+
+        function removeAnswer(questionId, answerId) {
+            if (!confirm('Are you sure you want to remove this answer?')) return;
+            database.ref(`questions/${questionId}/answers/${answerId}`).remove()
+                .then(() => showToast("Answer removed."))
+                .catch(error => console.error("Error removing answer:", error));
+        }
+
+        // NEW: Function to toggle the display of answers in Admin View
+        function toggleAdminAnswers(button, questionId) {
+            const container = button.closest('.question-item-admin');
+            const answersWrapper = container.querySelector('.admin-answers-list-wrapper');
+
+            answersWrapper.classList.toggle('hidden');
+            button.classList.toggle('expanded'); // Toggle CSS rotation class
+
+            const answersCount = button.dataset.count;
+            if (parseInt(answersCount) === 0) {
+                showToast("No answers to display.", true);
+            }
+        }
+        window.toggleAdminAnswers = toggleAdminAnswers;
+
+        function toggleAdminAnswer(button, fullText) {
+            const li = button.closest('li');
+            const span = li.querySelector('.answer-text-content');
+
+            if (span.dataset.truncated === 'true') {
+                span.innerHTML = renderBody(fullText);
+                span.dataset.truncated = 'false';
+                button.textContent = '[...Read Less]';
+            } else {
+                const truncatedText = truncateText(fullText, 15);
+                span.innerHTML = renderBody(truncatedText);
+                span.dataset.truncated = 'true';
+                button.textContent = '[...Read More]';
+            }
+        }
+        window.toggleAdminAnswer = toggleAdminAnswer;
+
+        async function loadAdminData() {
+            const searchTerm = adminSearchInput.value.toLowerCase().trim();
+            const usersSnapshot = await database.ref('users').once('value');
+            const questionsSnapshot = await database.ref('questions').once('value');
+            const users = usersSnapshot.val() || {};
+            const questions = questionsSnapshot.val() || {};
+            allUsersCache = users;
+
+            const userListDiv = document.getElementById('adminUserList');
+            // MODIFIED: Changed the user grid to a flex container for horizontal scrolling
+            userListDiv.innerHTML = `
+                <h2 class="text-xl font-bold mb-4 text-gray-800">Registered Users</h2>
+                <div class="flex overflow-x-auto pb-4 -mx-1" id="userGrid"></div>
+                <h2 class="text-xl font-bold mt-8 mb-4 text-gray-800">All Forum Content</h2>
+                <div id="questionAdminList" class="space-y-4"></div>
+            `;
+            const userGrid = document.getElementById('userGrid');
+            const questionAdminList = document.getElementById('questionAdminList');
+
+            // Render Statistics
+            renderAdminStatistics(questions, users);
+
+            const usersArray = Object.keys(users).map(key => ({ key, ...users[key], answersCount: 0 }));
+            const questionsArray = Object.values(questions);
+
+            // Calculate total answers per user
+            const userAnswersCount = {};
+            questionsArray.forEach(q => {
+                if (q.answers) {
+                    Object.values(q.answers).forEach(a => {
+                        if (a.user && a.user.email) {
+                            userAnswersCount[a.user.email] = (userAnswersCount[a.user.email] || 0) + 1;
+                        }
+                    });
+                }
+            });
+
+            // Render Users (filtered)
+            usersArray.filter(user => {
+                if (user.isAdmin) return false;
+                if (searchTerm === '') return true;
+                const searchArea = `${user.name.toLowerCase()} ${user.email.toLowerCase()}`;
+                return searchArea.includes(searchTerm);
+            }).forEach(user => {
+                const userKey = user.key;
+                const userQuestions = questionsArray.filter(q => q.user?.email === user.email);
+                const answersGiven = userAnswersCount[user.email] || 0;
+
+                const userCard = document.createElement('div');
+                // MODIFIED: Use the custom compact card styling
+                userCard.className = 'user-compact-card shadow-lg';
+                userCard.innerHTML = `
+                    <div class="user-info-text">
+                        <h3 class="font-bold text-sm text-blue-700 truncate">${user.name}</h3>
+                        <p class="text-xs text-gray-600 truncate">${user.email}</p>
+                        <p class="text-xs text-gray-500 mt-1">${userQuestions.length} Qs | ${answersGiven} Ans</p>
+                    </div>
+                    <button onclick="removeUser('${userKey}', '${user.name}')" class="user-remove-btn bg-red-500 text-white rounded hover:bg-red-600 transition duration-150">Remove</button>
+                `;
+                userGrid.appendChild(userCard);
+            });
+
+            // Render Questions for Admin (filtered)
+            questionsArray.filter(q => {
+                if (searchTerm === '') return true;
+                const searchArea = `${q.title.toLowerCase()} ${q.body.toLowerCase()} ${q.tags?.map(t => t.toLowerCase()).join(' ')} ${q.user?.name.toLowerCase()}`;
+                return searchArea.includes(searchTerm);
+            }).sort((a, b) => b.created.localeCompare(a.created)).forEach(q => {
+                const qid = q.id;
+                const answersArr = Object.keys(q.answers || {}).map(key => ({ ...q.answers[key], id: key }));
+                const answersCount = answersArr.length;
+
+                const questionItem = document.createElement('div');
+                questionItem.className = 'question-item-admin bg-white p-4 rounded-lg shadow-sm border border-gray-200';
+
+                // Construct the HTML for the answers list once
+                const answersHtml = answersArr.map(a => {
+                    const fullBody = a.body;
+                    const truncatedBody = truncateText(fullBody, 15);
+                    const needsMore = fullBody !== truncatedBody;
+                    return `
+                        <li class="flex justify-between items-start bg-gray-50 p-2 rounded border border-gray-100">
+                            <div class="flex-1 min-w-0 pr-4">
+                                <div class="text-xs text-gray-800">
+                                    <span class="answer-text-content" data-truncated="true">${renderBody(truncatedBody)}</span>
+                                    ${needsMore ? `<button onclick="toggleAdminAnswer(this, \`${fullBody.replace(/`/g, '\\`')}\`)" class="text-blue-500 text-xs ml-1 hover:text-blue-700">[...Read More]</button>` : ''}
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">
+                                    Answered by: <span class="font-medium">${a.user?.name}</span> | Likes: ${a.likes || 0}
+                                </div>
+                            </div>
+                            <button onclick="removeAnswer('${qid}', '${a.id}')" class="bg-red-400 text-white px-2 py-0.5 text-xs rounded hover:bg-red-500 transition duration-150 ml-2 mt-1">Remove</button>
+                        </li>
+                    `;
+                }).join('') || '<li class="text-gray-500 text-xs p-2">No answers yet.</li>';
+
+                // MODIFIED: Question header with toggle button
+                questionItem.innerHTML = `
+                    <div class="flex justify-between items-start mb-3 border-b pb-2">
+                        <h4 class="font-semibold text-base text-blue-800 flex-1">${q.title} <span class="text-xs text-gray-500">by ${q.user?.name}</span></h4>
+                        <div class="flex items-center space-x-2">
+                           
+                            <button onclick="removeQuestion('${qid}', '${q.title}')" class="bg-red-500 text-white px-3 py-1 text-xs rounded hover:bg-red-600 transition duration-150">Remove Question</button>
+                             <button onclick="toggleAdminAnswers(this, '${qid}')" 
+                                    class="admin-answer-toggle text-blue-500 p-1 text-lg rounded-full hover:bg-gray-100" 
+                                    title="Show/Hide Answers (${answersCount})" 
+                                    data-count="${answersCount}">
+                                <span class="material-icons text-xl">keyboard_arrow_down</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-answers-list-wrapper hidden">
+                        <h5 class="text-sm font-medium mb-2 text-gray-700">Answers (${answersCount}):</h5>
+                        <ul class="ml-0 space-y-2 text-sm text-gray-700">
+                            ${answersHtml}
+                        </ul>
+                    </div>
+                `;
+                questionAdminList.appendChild(questionItem);
+            });
+        }
+
+        // Real-time questions listener
+        database.ref("questions").on("value", (snapshot) => {
+            allQuestionsCache = snapshot.val() || {};
+            if (questionsView.style.display === 'block') {
+                filterQuestions();
+            } else if (adminView.style.display === 'block') {
+                if (adminSearchInput.value.trim() === '') {
+                    loadAdminData();
+                }
+            } else if (!currentUser) {
+                filterQuestions();
+            }
+        });
+
+        // Real-time users listener (for admin stats)
+        database.ref("users").on("value", (snapshot) => {
+            allUsersCache = snapshot.val() || {};
+            if (adminView.style.display === 'block' && currentUser && currentUser.isAdmin) {
+                if (adminSearchInput.value.trim() === '') {
+                    // Update stats only (user list update is handled in loadAdminData)
+                    renderAdminStatistics(allQuestionsCache, allUsersCache);
+                }
+            }
+        });
+
+        // Expose functions globally
+        window.likeAnswerHandler = likeAnswerHandler;
+        window.addAnswerHandler = addAnswerHandler;
+        window.showQuestionsView = showQuestionsView;
+        window.showAdminView = showAdminView;
+        window.showAskQuestion = showAskQuestion;
+        window.hideAskQuestion = hideAskQuestion;
+        window.logout = logout;
+        window.toggleAnswers = toggleAnswers;
+        window.filterQuestions = filterQuestions;
+        window.addTagFromDropdown = addTagFromDropdown;
+        window.removeTag = removeTag;
+        window.removeUser = removeUser;
+        window.removeQuestion = removeQuestion;
+        window.removeAnswer = removeAnswer;
+        window.loadAdminData = loadAdminData;
+        window.renderBody = renderBody;
+        window.toggleAdminAnswer = toggleAdminAnswer;
+        window.toggleAdminAnswers = toggleAdminAnswers; // Export the new function
+
+        // Initial setup for session persistence
+        document.addEventListener('DOMContentLoaded', () => {
+            const storedUser = sessionStorage.getItem('currentUser');
+            if (storedUser) {
+                try {
+                    currentUser = JSON.parse(storedUser);
+
+                    // Re-establish presence
+                    if (currentUser && currentUser.email) {
+                        setupPresence(currentUser.email);
+                    }
+
+                    document.getElementById('userName').textContent = currentUser.name;
+                    document.getElementById('userInitials').textContent = currentUser.initials;
+                    document.getElementById('adminLink').classList.toggle('hidden', !currentUser.isAdmin);
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('forumScreen').classList.remove('hidden');
+                    showQuestionsView();
+                } catch (e) {
+                    console.error("Error parsing stored user session:", e);
+                    sessionStorage.removeItem('currentUser');
+                    document.getElementById('loginScreen').classList.remove('hidden');
+                    document.getElementById('forumScreen').classList.add('hidden');
+                }
+            } else {
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('forumScreen').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>
